@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Willie Space Adventure</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        body { margin: 0; overflow: hidden; background: #020617; font-family: 'Courier New', Courier, monospace; color: white; touch-action: manipulation; }
+        #game-container { position: relative; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        canvas { background: linear-gradient(#0f172a, #1e1b4b); border: 2px solid #3b82f6; box-shadow: 0 0 20px #3b82f6; }
+        #ui { position: absolute; top: 20px; text-align: center; pointer-events: none; }
+        .btn-start { position: absolute; padding: 15px 30px; font-size: 20px; background: #3b82f6; color: white; border: none; border-radius: 10px; cursor: pointer; pointer-events: auto; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="ui">
+        <h1 id="score-text">SKOR: 0</h1>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <button id="startBtn" class="btn-start" onclick="init()">MULAI GAME</button>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+    const scoreText = document.getElementById("score-text");
+
+    // Ukuran Layar
+    canvas.width = 400;
+    canvas.height = 600;
+
+    // Variabel Game
+    let willieX = 50;
+    let willieY = 300;
+    let velocity = 0;
+    let gravity = 0.4;
+    let jump = -7;
+    let score = 0;
+    let gameActive = false;
+    let obstacles = [];
+
+    // Fungsi Membuat Rintangan (Pipa)
+    function createPipe() {
+        const gap = 150;
+        const minHeight = 50;
+        const height = Math.floor(Math.random() * (canvas.height - gap - (minHeight * 2))) + minHeight;
+        obstacles.push({ x: canvas.width, y: 0, w: 50, h: height, type: 'top' });
+        obstacles.push({ x: canvas.width, y: height + gap, w: 50, h: canvas.height - height - gap, type: 'bottom' });
+    }
+
+    function init() {
+        willieY = 300;
+        velocity = 0;
+        score = 0;
+        obstacles = [];
+        gameActive = true;
+        startBtn.style.display = "none";
+        loop();
+    }
+
+    // Input Lompat
+    window.addEventListener("mousedown", () => { if(gameActive) velocity = jump; });
+    window.addEventListener("touchstart", () => { if(gameActive) velocity = jump; });
+
+    function loop() {
+        if (!gameActive) return;
+
+        // Gravitasi
+        velocity += gravity;
+        willieY += velocity;
+
+        // Bersihkan Layar
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Gambar Bintang (Background Kecil)
+        ctx.fillStyle = "white";
+        for(let i=0; i<10; i++) ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 2, 2);
+
+        // Gambar Willie (Kotak AI Biru)
+        ctx.fillStyle = "#60a5fa";
+        ctx.fillRect(willieX, willieY, 30, 30);
+        ctx.strokeStyle = "white";
+        ctx.strokeRect(willieX, willieY, 30, 30);
+
+        // Update Rintangan
+        if (frames % 100 === 0) createPipe();
+        
+        obstacles.forEach((pipe, index) => {
+            pipe.x -= 3;
+            ctx.fillStyle = "#ef4444";
+            ctx.fillRect(pipe.x, pipe.y, pipe.w, pipe.h);
+
+            // Cek Tabrakan
+            if (willieX < pipe.x + pipe.w && willieX + 30 > pipe.x &&
+                willieY < pipe.y + pipe.h && willieY + 30 > pipe.y) {
+                gameOver();
+            }
+
+            // Skor
+            if (pipe.x === 50 && pipe.type === 'top') {
+                score++;
+                scoreText.innerHTML = "SKOR: " + score;
+            }
+
+            // Hapus pipa lewat layar
+            if (pipe.x + pipe.w < 0) obstacles.splice(index, 1);
+        });
+
+        // Cek Jatuh
+        if (willieY + 30 > canvas.height || willieY < 0) gameOver();
+
+        frames++;
+        requestAnimationFrame(loop);
+    }
+
+    function gameOver() {
+        gameActive = false;
+        startBtn.style.display = "block";
+        startBtn.innerHTML = "MAIN LAGI";
+    }
+
+    let frames = 0;
+</script>
+</body>
+</html>
